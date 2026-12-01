@@ -252,6 +252,66 @@ address(0xaaaaaaaaaaaaaaaaaaaaa).call();
 address(0xbbbbbbbbbbbbbbbbbbbbb).call(); // where 0xbbbbbbbbbbbbbbbbbbbbb is another address in the current function
 ```
 
+## Ignoring Mutations
+
+Some mutants are not worth testing, for example a mutation of a constant you have already audited. You can skip them with an inline comment or with your `olympix-config.json`.
+
+### Inline comments
+
+Add `//#olympix-ignore-mutation` on the line that would be mutated, or on the line right above it, to skip every mutation on that line:
+
+```solidity
+//#olympix-ignore-mutation
+uint256 fee = amount * FEE_BPS / 10_000;
+
+return a + b; //#olympix-ignore-mutation
+```
+
+To skip only one kind of mutation, append its type:
+
+```solidity
+//#olympix-ignore-mutation-swap-arithmetic-operator
+uint256 fee = amount * FEE_BPS / 10_000;
+```
+
+### Config file
+
+In [`olympix-config.json`](/config-options/) at the workspace root:
+
+- **`IgnoredMutations`**: mutation types to skip everywhere.
+- **`IgnoredMutationLines`**: mutation types to skip on specific lines of specific files. The file path matches if the mutated file's path ends with it.
+
+```json
+{
+  "IgnoredMutations": ["remove-emit-statement"],
+  "IgnoredMutationLines": {
+    "swap-arithmetic-operator": {
+      "src/Math.sol": [25, 40]
+    }
+  }
+}
+```
+
+The CLI can write these entries for you: in the file selection screen of `generate-mutation-tests`, press `M` to pick globally ignored mutation types and `L` to ignore lines in the selected file.
+
+### Mutation types
+
+| Type | Mutation |
+|---|---|
+| `swap-arithmetic-operator` | Arithmetic operator |
+| `swap-comparison-operator` | Comparison operator |
+| `swap-logical-operator` | Logical operator (AND ↔ OR) |
+| `negate-boolean` | Condition negation |
+| `swap-ternary-values` | Ternary conditional |
+| `replace-delegatecall` | delegatecall → call |
+| `replace-hex-literal` | Hex number literal |
+| `remove-emit-statement` | Remove emit statement |
+| `remove-delete-expression` | Remove delete operator |
+| `swap-storage-location` | Storage location |
+| `swap-compound-assignment` | Variable assignment operator |
+| `mutate-state-variable` | State variable initialization |
+| `remove-function-modifier` | Modifier removal |
+
 ## Quick Fixes
 
 When a mutant survives — meaning your existing tests didn't catch the mutation — the mutation test generator can automatically generate a test that kills it. This feature is called **Quick Fixes**.
