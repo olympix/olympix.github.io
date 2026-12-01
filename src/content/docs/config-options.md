@@ -31,7 +31,13 @@ The `olympix-config.json` file follows the structure below. All paths should be 
     "TrustedPaths": [
         "<PATH_PATTERN>",
         ...
-    ]
+    ],
+    "IgnoredMutations": ["<MUTATION-TYPE>", ...],
+    "IgnoredMutationLines": {
+        "<MUTATION-TYPE>" : {
+            "<FILENAME>" : [<LINE_NUM>, ...]
+        }, ...
+    }
 }
 ```
 
@@ -70,6 +76,8 @@ The `olympix-config.json` file follows the structure below. All paths should be 
     - `unchecked-low-level`
     - `reentrancy-events`
     - `unused-return-function-call`
+
+* **`IgnoredMutations`** and **`IgnoredMutationLines`**: mutation types to skip in mutation testing, everywhere or on specific lines. See [Ignoring Mutations](/cli/mutation-testing/#ignoring-mutations) for the type names and the inline `//#olympix-ignore-mutation` comment.
 
 ## Example
 Here is an example `olympix-config.json` file demonstrating how to use the different options:
