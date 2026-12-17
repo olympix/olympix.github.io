@@ -22,7 +22,6 @@ When you run the Olympix CLI, you have access to several commands:
 - **`mutation-testing`**: Mutation test session manager — list, reconnect, or start new
 - **`bugscout`**: BugScout session manager — list, reconnect, or kill
 - **`bug-pocer`**: BugPocer session manager — start, reconnect, review findings
-- **`verify-invariants`**: Run [Invariant Verification](/cli/invariant-verification/) with the symbolic prover pipeline
 
 **Direct Commands (non-interactive, for scripting/CI):**
 - **`analyze`**: Perform code analysis
@@ -38,8 +37,6 @@ When you run the Olympix CLI, you have access to several commands:
 - **`list-bugscout-sessions`**: List your BugScout sessions
 - **`connect-bugscout-session`**: Reconnect to a BugScout session and generate a report
 - **`kill-bugscout-session`**: Kill a running BugScout session by ID
-- **`list-invariant-sessions`**: List your invariant verification sessions
-- **`connect-invariant-session`**: Reconnect to an invariant verification session by ID
 - **`sessions`**: List sessions across all services (agent mode only)
 
 **Agent Mode (AI integrations):**
@@ -234,21 +231,6 @@ See the [BugPoCer documentation](/cli/bugpocer/) for full details on these optio
 
 ---
 
-## Invariant Verification Options
-
-When running `olympix verify-invariants`:
-
-- **`-w | --workspace-path`**: Root project directory path (default: current directory).
-- **`--max-invariants <n>`**: Cap on invariants verified this run, highest criticality first (default: all).
-- **`--timeout-sec <sec>`**: Per-obligation prover timeout in seconds.
-- **`--no-mutation`**: Skip the mutation vacuity filter pass.
-- **`--max-mutants <n>`**: Cap on mutants per contract during the vacuity filter.
-- **`--force-regenerate`**: Force regeneration of `.opix/project-context.json`.
-
-See the [Invariant Verification documentation](/cli/invariant-verification/) for details.
-
----
-
 ## Usage Examples
 
 ```bash
@@ -268,7 +250,6 @@ olympix generate-unit-tests [-w | --workspace-path <workspace directory>] [-p | 
 olympix generate-mutation-tests [-w | --workspace-path <workspace directory>] [-p | --path <file path>] [-t | --timeout <timeout>] [-qf | --quick-fixes] [--hardhat] [-env | --include-dot-env] [--env-file <env file path>] [-ext | --extension .<extension-to-include>]
 olympix generate-bugscout-tests [-w | --workspace-path <workspace directory>] [-p | --path <solidity file path>] [-cm | --coverage-mode <path|branch>] [-cl | --chain-length <length>]
 olympix start-bp-session [-w | --workspace-path <workspace directory>] [--diff-base <git ref>] [--diff-target <git ref>] [--strict] [--directed [--domains <id,...>] [--directions-file <path>]]
-olympix verify-invariants [-w | --workspace-path <workspace directory>] [--max-invariants <n>] [--timeout-sec <sec>] [--no-mutation]
 
 # Session management
 olympix list-bp-sessions
@@ -277,8 +258,6 @@ olympix kill-bp-session [-s | --session-id <session id>]
 olympix list-bugscout-sessions
 olympix connect-bugscout-session [-s | --session-id <session id>]
 olympix kill-bugscout-session [-s | --session-id <session id>]
-olympix list-invariant-sessions
-olympix connect-invariant-session [-s | --session-id <session id>]
 
 # Agent mode (AI integrations)
 olympix bug-pocer --agent
@@ -349,11 +328,6 @@ olympix disable-sso
     title="BugScout"
     href="/cli/bugscout/"
     description="Run bounded adversarial verification to uncover multi-step exploits and generate Foundry tests."
-  />
-  <LinkCard
-    title="Invariant Verification"
-    href="/cli/invariant-verification/"
-    description="Formally verify project invariants with the symbolic prover pipeline."
   />
   <LinkCard
     title="Static Analysis"

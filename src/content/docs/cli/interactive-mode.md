@@ -37,14 +37,13 @@ The main menu presents all available tools with keyboard navigation:
     [3] Unit Testing - Generate unit tests for OlympixUnitTest contracts
     [4] BugScout - Generate BugScout tests for smart contract security
     [5] Static Analysis - Scan contracts for vulnerabilities and security issues
-    [6] Invariant Verification - Prove project invariants hold with a symbolic prover
 ```
 
 | Key | Action |
 |-----|--------|
 | `↑` / `↓` | Navigate tools |
 | `Enter` | Launch selected tool |
-| `1`–`6` | Quick-select by number |
+| `1`–`5` | Quick-select by number |
 | `s` | Open Settings (theme, findings visibility, telemetry) |
 | `q` / `Esc` | Exit |
 
@@ -75,7 +74,6 @@ Each tool also has its own dedicated command that launches directly into its int
 | `olympix mutation-testing` | Mutation test session manager — list, reconnect, or start new |
 | `olympix bugscout` | BugScout session manager — list, reconnect, or kill (with interactive coverage-mode & chain-length pickers) |
 | `olympix bug-pocer` | BugPocer session manager — see [BugPoCer docs](/cli/bugpocer/) |
-| `olympix verify-invariants` | Invariant verification — see [Invariant Verification docs](/cli/invariant-verification/) |
 
 These commands accept the same workspace and path options as their `analyze` / `generate-*` counterparts:
 
@@ -105,7 +103,6 @@ Some tools require a premium plan or account enablement:
 | Mutation Testing | Premium |
 | Unit Testing | Premium |
 | BugScout | Premium (enabled per account) |
-| Invariant Verification | Premium (enabled per account) |
 | BugPocer | Premium (enabled per account, with scan allowance) |
 
 If a tool isn't enabled on your account, the menu shows the requirement and prevents selection. Contact [contact@olympix.ai](mailto:contact@olympix.ai) to enable access or upgrade.
@@ -117,7 +114,6 @@ If a tool isn't enabled on your account, the menu shows the requirement and prev
 - **[Agent Mode](/cli/agent-mode/)** — non-interactive JSON protocol for AI agent integrations
 - **[BugPoCer](/cli/bugpocer/)** — detailed BugPoCer documentation
 - **[BugScout](/cli/bugscout/)** — BugScout bounded adversarial verification guide
-- **[Invariant Verification](/cli/invariant-verification/)** — symbolic invariant prover guide
 - **[Analysis](/cli/analysis/)** — static analysis and reporting
 - **[Unit Test Generation](/cli/unit-testing/)** — unit test generation guide
 - **[Mutation Test Generation](/cli/mutation-testing/)** — mutation test generation guide

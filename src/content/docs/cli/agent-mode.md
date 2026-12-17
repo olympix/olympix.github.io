@@ -55,9 +55,6 @@ olympix connect-bugscout-session -s <session-id> --agent
 # Static analysis in agent mode
 olympix static-analysis --agent
 
-# Invariant verification in agent mode
-olympix verify-invariants -w . --max-invariants 12 --agent
-
 # List all sessions (agent mode only)
 olympix sessions --agent
 ```
@@ -700,36 +697,6 @@ For one release the CLI also emits `fuzz_test_results` and `fuzz_tests_downloade
 :::note[Starting a run]
 These two commands accept `connect_session` and `kill_session`. `new_session` returns an `error` event — dispatch a new run with `generate-bugscout-tests -p <file> --agent` instead.
 :::
-
----
-
-## Invariant Verification Agent Protocol
-
-```bash
-# Dispatch an invariant verification run
-olympix verify-invariants -w . --max-invariants 12 --agent
-
-# List or connect to invariant verification sessions
-olympix list-invariant-sessions --agent
-olympix connect-invariant-session -s <session-id> --agent
-```
-
-When connecting to a finished session, the CLI emits **`invariant_verification_results`**:
-
-```json
-{
-  "event": "invariant_verification_results",
-  "data": {
-    "session_id": "abc-123",
-    "success": true,
-    "verified": 9,
-    "violated": 1,
-    "inconclusive": 2
-  }
-}
-```
-
-If the run has not finished yet, the CLI emits `results_ready` `{ "type": "invariant_verification", "session_id", "message": "Results not ready yet…" }` and exits.
 
 ---
 
