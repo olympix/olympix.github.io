@@ -166,13 +166,14 @@ If you pass an explicit `--diff-target` commit while your working tree has uncom
 
 ### Strict diff mode
 
-A regular diff scan starts from the changed code but still reports a vulnerability in unchanged code if a changed function calls into it. **`--strict`** restricts the report to findings whose **root cause was introduced in the changed code**:
+A regular diff scan starts from the changed code but still reports a vulnerability whose root cause sits in unchanged code it calls into. Add `--strict` when you want results that map only to what you're shipping:
 
-- Findings rooted in changed functions, files, or lines are kept.
-- Pre-existing issues in untouched code that only happen to be reachable from the diff are dropped before reporting.
-- Strict diff runs are labelled **STRICT DIFF** in the session picker and PDF report.
+- Only contracts in the changed files are in scope; contracts outside them are read as context but never reported on.
+- A finding is kept only when the function it's filed at or its vulnerable code (the sink) holds a changed line, or uses changed state: a storage variable or constant whose declaration changed, or, for Anchor, a changed accounts struct the handler takes. Its evidence must not point solely at unchanged code. A finding that enters through unchanged code but whose defect is in changed code is still reported.
+- Each finding that passes is then reviewed against the diff, and dropped when its root cause predates the change. This adds one review per kept finding. A finding is kept when the review fails or its own files' diff is too large to review.
+- Findings rooted in unchanged code are dropped rather than reported as out of scope.
 
-`--strict` requires `--diff-base` (combining it without `--diff-base` is an error).
+The diff review shows `Strict: only findings originating in the changed files` before you confirm, and the PDF report labels the run **Strict Diff Scan**. `--strict` requires `--diff-base`.
 
 ---
 

@@ -63,11 +63,18 @@ olympix kill-bugscout-session -s <session-id>
 
 ## Results & Downloads
 
-When you reconnect to a finished BugScout session (`olympix bugscout` or `olympix connect-bugscout-session -s <session-id>`):
+Reopening a completed BugScout session (`olympix bugscout`, `olympix list-bugscout-sessions`, or `olympix connect-bugscout-session -s <session-id>`) lands on a menu:
 
-- **Generated test files** (`.t.sol` test cases and exploit cases) can be downloaded into `bugscout_tests_<session-id>/` in your working directory.
-- **PDF report** summarizes contracts analyzed, strategies run, test cases, exploit cases, and path coverage.
-- **Web Dashboard** links let you view sessions directly at `https://dashboard.olympix.security`.
+| Option | Action |
+|--------|--------|
+| `[0]` | Display Results (contracts, strategies, test cases, exploit test cases) |
+| `[1]` | Generate and Save PDF Report |
+| `[2]` | Download Generated Test Files |
+| `[3]` | Back to Sessions |
+
+- **Download Generated Test Files (`[2]`):** Writes the generated Solidity test sources (`.t.sol` test cases and exploit cases — the same files attached to the completion email) into `bugscout_tests_<session-id>/` in your working directory.
+- **PDF report (`[1]`):** Summarizes contracts analyzed, strategies run, test cases, exploit cases, and path coverage.
+- **Web Dashboard:** Links in the session footer let you view sessions directly at `https://dashboard.olympix.security`.
 
 :::note[Legacy command aliases]
 BugScout was previously called fuzz testing, then Bounded Adversarial Verification (BAV). The older command names (`generate-fuzz-tests`, `generate-bav-tests`, `fuzz-testing`, `bav`, and the `*-fuzz-session*` / `*-bav-session*` commands) still work as aliases.
