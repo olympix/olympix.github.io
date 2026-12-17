@@ -1,18 +1,17 @@
 ---
 title: Unit Testing
 description: Generate unit tests for Solidity contracts.
+sidebar:
+  order: 10
 ---
 
-Welcome to the **Olympix Unit Test Generator** documentation! This guide will walk you through how to automatically generate unit tests (and even mutation tests) for your Solidity smart contracts using the Olympix CLI. Follow these steps to set up your environment and get started.
+Welcome to the **Olympix Unit Test Generator** documentation! This guide will walk you through how to automatically generate unit tests for your Solidity smart contracts using the Olympix CLI. Follow these steps to set up your environment and get started.
 
 ---
 
 ## Overview
 
-The Olympix Unit Test Generator works in tandem with the [Foundry](https://book.getfoundry.sh/) toolchain to create:
-
-- **Unit tests** for your contracts
-- **Mutation tests** to assess the quality of your existing tests
+The Olympix Unit Test Generator works with **Foundry** (and **Hardhat** via `--hardhat`) projects to automatically generate unit tests and improve branch and line coverage for your contracts. For mutation testing, see the [Mutation Testing guide](/cli/mutation-testing/).
 
 :::tip
 Running the test generator consumes Olympix credits. The credit usage details will be included in the email with your test results.
@@ -37,9 +36,9 @@ Before running the generator, ensure you have completed the following:
 
 Your project must compile successfully with Forge. Double-check your remappings in the project configuration to avoid any compilation issues.
 
-### 2. Create `OlympixUnitTest.sol`
+### 2. Create `OlympixUnitTest.sol` *(optional with `--no-scaffold`)*
 
-A special file named **`OlympixUnitTest.sol`** is required in your Foundry test directory. This file contains the base contract for your unit tests.  
+By default, a base contract file named **`OlympixUnitTest.sol`** in your Foundry test directory tells the generator which contracts to target and how to initialize them. If you prefer to generate source-derived tests without creating a scaffold, pass **`--no-scaffold`** to `olympix generate-unit-tests`.
    
 :::note[Action Required]
 Copy and paste the following content into `OlympixUnitTest.sol` to set up the foundation for your tests.
@@ -74,10 +73,11 @@ Example unit test skeleton
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
+import "forge-std/Test.sol";
 import "../contracts/MyContract.sol";       // Adjust the path as needed
 import "./OlympixUnitTest.sol";
 
-contract MyContractTest is OlympixUnitTest("MyContract") {
+contract MyContractTest is Test, OlympixUnitTest("MyContract") {
     MyContract public myContract;
 
     // setUp() is run before each test
@@ -87,10 +87,9 @@ contract MyContractTest is OlympixUnitTest("MyContract") {
 
     // Example test function
     function testExample() public {
-        // Example assertion using a helper from OlympixUnitTest
         uint expected = 42;
         uint actual = myContract.someFunction();
-        assertEqual(expected, actual);
+        assertEq(actual, expected);
     }
 }
 
@@ -106,7 +105,17 @@ Navigate to the root folder of your Solidity project and execute the following c
 olympix generate-unit-tests -w .
 ```
 
-This command launches an interactive mode where you can select the contracts for which unit tests should be generated. After a brief processing period, the results will be emailed to your registered address.
+Common options:
+
+- `-p, --path <file>` — target specific Solidity file(s) (repeatable)
+- `-tp, --tests-path <dir>` — path to test files (repeatable)
+- `--no-scaffold` — ignore `OlympixUnitTest` scaffolding and generate source-derived tests
+- `--hardhat` — force Hardhat framework detection
+- `--list` — list available contracts as JSON and exit
+- `-ca, --confirm-all` — confirm all interactive prompts automatically
+- `-ext, --extension <ext>` — include additional file extensions (repeatable)
+
+This command launches an interactive mode where you can select the contracts for which unit tests should be generated. You can also use `olympix unit-testing` to list past runs, reconnect to completed sessions, and download the generated `.t.sol` files directly into your workspace (in addition to receiving them by email).
 
 :::note[What to Expect]
 - **Email Notification:** You will receive an email containing all the generated unit tests along with statistics.

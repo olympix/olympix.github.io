@@ -6,7 +6,7 @@ description: Run BugPoCer in CI on pull requests.
 import { Steps } from '@astrojs/starlight/components';
 
 The Olympix BugPocer action runs Olympix's AI-powered agentic security analysis on your smart
-contracts — Solidity, Rust (Anchor/Solana), and Cairo (StarkNet) — directly inside your
+contracts — Solidity, Rust (Anchor/Solana and CosmWasm/Cosmos), and Cairo (StarkNet) — directly inside your
 pull-request workflow. BugPocer reasons about your code the way a human auditor would — building a
 project context, ranking the highest-impact functions, and generating proof-of-concept exploits for
 any vulnerabilities it finds — and posts its results back to the PR for review.
@@ -143,7 +143,7 @@ jobs:
             echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           ref: ${{ steps.pr.outputs.sha }}
           submodules: recursive
@@ -197,7 +197,7 @@ jobs:
   bugpocer-analysis:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           submodules: recursive
@@ -252,7 +252,8 @@ flags are:
 
 - **`-w | --workspace-path`** — Project root directory. *Default:* current directory.
 - **`-ca | --confirm-all`** — Skip the interactive scope-review and additional-docs prompts. Optional in CI (the non-TTY environment already suppresses prompts), but harmless to leave in the example workflows.
-- **`--diff-base <git ref>` / `--diff-target <git ref>`** — Restrict the scan to code changed between two git refs ([diff mode](/cli/bugpocer/#diff-mode)). You normally don't need these in PR mode — the action already reads the PR diff automatically. Passing `--diff-base` **overrides PR mode**: BugPocer uses the git-based diff and disables PR-comment posting (it logs a warning). Reach for it in non-PR workflows, such as a scheduled scan of a release-branch range.
+- **`--diff-base <git ref>` / `--diff-target <git ref>` / `--strict`** — Restrict the scan to code changed between two git refs ([diff mode](/cli/bugpocer/#diff-mode)), optionally with `--strict` ([strict diff mode](/cli/bugpocer/#strict-diff-mode)) to report only findings rooted in changed code. You normally don't need `--diff-base` in PR mode — the action already reads the PR diff automatically. Passing `--diff-base` **overrides PR mode**: BugPocer uses the git-based diff and disables PR-comment posting (it logs a warning). Reach for it in non-PR workflows, such as a scheduled scan of a release-branch range.
+- **`--directed` / `--domains <id,...>` / `--directions-file <path>`** — Focus the scan on specific risk domains or custom security questions ([directed mode](/cli/bugpocer/#directed-mode)).
 
 ---
 

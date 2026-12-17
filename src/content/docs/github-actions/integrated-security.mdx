@@ -58,7 +58,7 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Run Olympix Integrated Security
         uses: olympix/integrated-security@main
         env:
@@ -80,7 +80,7 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Olympix Integrated Security
         uses: olympix/integrated-security@main
         env:
@@ -115,6 +115,15 @@ When running the analysis via the integrated action, you can customize the scan 
 - **`--no-<vulnerability id>`**  
   Specifies vulnerabilities to ignore. Can be used multiple times to exclude each type.  
   *Default:* No vulnerabilities are ignored
+
+- **`-ext | --extension`**  
+  Additional file extensions to include in the analysis (can be repeated).
+
+- **`-ail | --ai-layer`**  
+  Enables the AI layer to prune and analyze findings.
+
+- **`-aic | --ai-confidence <high|medium|low>`**  
+  Hides AI-rated findings at or below the given confidence level.
 
 ---
 

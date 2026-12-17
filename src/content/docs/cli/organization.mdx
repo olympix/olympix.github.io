@@ -1,6 +1,8 @@
 ---
 title: Organization Management
 description: Manage users, seats, and admin roles for your organization.
+sidebar:
+  order: 11
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -129,19 +131,15 @@ olympix org-remove-user -u <user-id>
 Promote or demote a user to/from organization admin (admin only):
 
 ```bash
-# Promote to admin
-olympix org-set-admin -u <user-id> --grant
-
-# Demote from admin
-olympix org-set-admin -u <user-id> --revoke
+olympix org-set-admin -u <user-id>
 ```
+
+The command interactively prompts you to choose **promote** (`1`) or **demote** (`2`) and confirm the change.
 
 **Options:**
 | Option | Description |
 |--------|-------------|
-| `-u, --user-id` | UUID of the user |
-| `--grant` | Promote user to admin |
-| `--revoke` | Demote user from admin |
+| `-u, --user-id` | UUID of the user (optional — prompted if omitted) |
 
 **Notes:**
 - Cannot demote the last admin
@@ -244,7 +242,7 @@ olympix disable-sso
 - Requires organization admin privileges
 - All users will immediately be able to use `olympix login -e` again
 - **Configuration is preserved** - your Okta settings, email domain, etc. are saved
-- Re-enable quickly with `olympix configure-sso` (will use existing settings)
+- Re-enable quickly with `olympix enable-sso` (uses your saved settings) or update them with `olympix configure-sso`
 - Org admins can always use email/code login, even when SSO is enabled
 - Check saved configuration anytime with `olympix show-sso`
 
@@ -327,7 +325,7 @@ olympix login -e your@email.com
 Every organization must have at least one admin. Promote another user to admin first:
 
 ```bash
-olympix org-set-admin -u <other-user-id> --grant
+olympix org-set-admin -u <other-user-id>   # choose promote
 olympix org-remove-user -u <your-user-id>
 ```
 

@@ -1,6 +1,8 @@
 ---
 title: Analysis
 description: Run static analysis on Solidity contracts with the Olympix CLI.
+sidebar:
+  order: 8
 ---
 
 This section covers how to perform static analysis using the Olympix CLI and explains the various reporting strategies available.
@@ -22,8 +24,11 @@ olympix analyze
 Depending on your project's structure, the CLI will automatically look for all Solidity files in your root directory. You can also explicitly specify additional directories using the `-p` or `--path` option.
 
 The **`analyze`** command is designed to help you:
-- **Identify vulnerabilities:** The tool checks for a wide range of issues such as uninitialized state variables, default visibility problems, and other common pitfalls.
-- **Customize your scan:** Use options to narrow down the directories, exclude certain vulnerability checks, or alter the output format.
+- **Identify vulnerabilities:** The tool checks for a wide range of issues such as uninitialized state variables, default visibility problems, and other common pitfalls. Run `olympix show-vulnerabilities` to list all detector slugs.
+- **Customize your scan:** Use options to narrow down the directories (`-p`), include extra file extensions (`-ext | --extension`), exclude certain vulnerability checks (`--no-<slug>` or [`olympix-config.json`](/config-options/)), or alter the output format (`-f`).
+- **AI-assisted pruning:** Pass `-ail | --ai-layer` to prune and analyze findings with the AI layer, and `-aic | --ai-confidence <high|medium|low>` to hide AI-rated findings at or below that confidence level.
+
+For an interactive file-selection and results browsing flow, run `olympix static-analysis`.
 
 These features ensure that you can integrate the analyzer into your development workflow or CI/CD pipeline, receiving feedback directly in your terminal or exported to files for further inspection.
 

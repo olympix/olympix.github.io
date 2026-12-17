@@ -1,6 +1,8 @@
 ---
 title: Getting Started
 description: Quick start guide for the Olympix CLI — commands, options, and usage examples.
+sidebar:
+  order: 1
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
@@ -20,6 +22,7 @@ When you run the Olympix CLI, you have access to several commands:
 - **`mutation-testing`**: Mutation test session manager — list, reconnect, or start new
 - **`bugscout`**: BugScout session manager — list, reconnect, or kill
 - **`bug-pocer`**: BugPocer session manager — start, reconnect, review findings
+- **`verify-invariants`**: Run [Invariant Verification](/cli/invariant-verification/) with the symbolic prover pipeline
 
 **Direct Commands (non-interactive, for scripting/CI):**
 - **`analyze`**: Perform code analysis
@@ -35,6 +38,8 @@ When you run the Olympix CLI, you have access to several commands:
 - **`list-bugscout-sessions`**: List your BugScout sessions
 - **`connect-bugscout-session`**: Reconnect to a BugScout session and generate a report
 - **`kill-bugscout-session`**: Kill a running BugScout session by ID
+- **`list-invariant-sessions`**: List your invariant verification sessions
+- **`connect-invariant-session`**: Reconnect to an invariant verification session by ID
 - **`sessions`**: List sessions across all services (agent mode only)
 
 **Agent Mode (AI integrations):**
@@ -92,21 +97,40 @@ When using the `analyze` command, you can customize the analysis with the follow
   Defines the vulnerabilities to be ignored. Can be used multiple times.  
   *Default:* Ignores nothing
 
+- **`-ext | --extension`**  
+  Additional file extensions to include in the analysis (can be used multiple times).
+
+- **`-ail | --ai-layer`**  
+  Enables the AI layer to prune and analyze findings.
+
+- **`-aic | --ai-confidence <high|medium|low>`**  
+  Hides AI-rated findings at or below the given confidence level.
+
 ---
 
 ## Unit Tests Generation Options
 
 When generating unit tests, you can use these options:
 
-- **`-w | --workspace-path`** Defines the root project directory path.  
+- **`-w | --workspace-path`** Defines the root project directory path (a positional `[repository-directory]` is also accepted).  
   *Default:* current directory
 
-- **`-env | --include-dot-env`**: If included, sends the env file data along with smart contracts (This is to pass secrets such as private keys/RPC urls/API keys etc. which are often need for fork testing). To specify a custom env file, include the --env-file argument.
+- **`-p | --path`**: Solidity file path to generate unit tests for (can be used multiple times).
 
-- **`--env-file`**: Defines the path of the file containing the environment variables. Make sure to follow foundry's .env format guidelines. Doesn't do anything if '--include-dot-env' is not set.
+- **`-tp | --tests-path`**: Path to test files (can be used multiple times).
+
+- **`-env | --include-dot-env`**: If included, sends the env file data along with smart contracts (This is to pass secrets such as private keys/RPC urls/API keys etc. which are often needed for fork testing). To specify a custom env file, include the `--env-file` argument.
+
+- **`--env-file`**: Defines the path of the file containing the environment variables. Make sure to follow foundry's `.env` format guidelines. Doesn't do anything if `--include-dot-env` is not set.
   *Default*: `.env`
 
-- **`-ext, --extension`**: This allows you to specify additional file extensions to be included in the analysis. You can use this option multiple times to add more extensions. For example: `--extra-extension .json --extra-extension .txt`. By default, only `.sol/.t.sol` and/or `foundry.toml` files are uploaded.
+- **`-ext | --extension`**: Specify additional file extensions to include in the analysis. Can be used multiple times (for example: `--extension .json --extension .txt`). By default, only `.sol`/`.t.sol` and/or `foundry.toml` files are uploaded.
+
+- **`--hardhat`**: Force Hardhat framework detection.
+
+- **`--no-scaffold`**: Ignore `OlympixUnitTest` scaffolding and generate source-derived tests.
+
+- **`--list`**: List available contracts as JSON and exit.
 
 - **`-ca | --confirm-all`**  
   Confirm as 'yes' for all interactive questions.
@@ -115,27 +139,34 @@ When generating unit tests, you can use these options:
 
 ## Mutation Tests Generation Options
 
-Mutation testing supports both **Foundry** and **Hardhat** projects. The framework is auto-detected based on your project configuration.
+Mutation testing supports **Foundry**, **Hardhat**, and **Rust / Anchor** projects. The framework is auto-detected based on your project configuration.
 
 When generating mutation tests, you have the following options:
 
 - **`-w | --workspace-path`**  
-  Defines the root project directory path.  
+  Defines the root project directory path (a positional `[repository-directory]` is also accepted).  
   *Default:* current directory
 
 - **`-p | --path`**  
-  Defines the Solidity file path to run the mutation tests. Can be used multiple times.
+  Defines the source file path to run the mutation tests on. Can be used multiple times.
 
 - **`-t | --timeout`**  
   Sets a timeout (in seconds) for each mutant. This prevents infinite loops or hangs.  
   *Default:* 300 seconds  
-  *Allowed Range:* 10 - 500 seconds
+  *Allowed Range:* 10 - 3600 seconds
 
-- **`-env | --include-dot-env`**: If included, sends the env file data along with smart contracts (This is to pass secrets such as private keys/RPC urls/API keys etc. which are often need for fork testing). To specify a custom env file, include the --env-file argument.
+- **`-qf | --quick-fixes`**  
+  Generate AI-powered quick fix tests for survived mutations.
 
-- **`--env-file`**: Defines the path of the file containing the environment variables. Make sure to follow foundry's .env format guidelines. Doesn't do anything if '--include-dot-env' is not set.
+- **`--hardhat`**  
+  Force Hardhat framework detection.
+
+- **`-env | --include-dot-env`**: If included, sends the env file data along with smart contracts (This is to pass secrets such as private keys/RPC urls/API keys etc. which are often needed for fork testing). To specify a custom env file, include the `--env-file` argument.
+
+- **`--env-file`**: Defines the path of the file containing the environment variables. Make sure to follow foundry's `.env` format guidelines. Doesn't do anything if `--include-dot-env` is not set.
   *Default*: `.env`
-- **`-ext, --extension`**: This allows you to specify additional file extensions to be included in the analysis. You can use this option multiple times to add more extensions. For example: `--extra-extension .json --extra-extension .txt`. By default, only `.sol/.t.sol` and/or `foundry.toml` files are uploaded.
+
+- **`-ext | --extension`**: Specify additional file extensions to include in the analysis. Can be used multiple times (for example: `--extension .json --extension .txt`). By default, only `.sol`/`.t.sol` and/or `foundry.toml` files are uploaded.
 
 ---
 
@@ -189,11 +220,32 @@ When using the `bug-pocer` command for AI-powered vulnerability detection and Po
 
 - **`-ca | --confirm-all`**: Auto-confirm scope, documentation, cache, and pre-flight prompts (non-interactive; implied in CI).
 
-- **`--diff-base <git ref>`** / **`--diff-target <git ref>`**: Scan only the code changed between two git refs ([diff mode](/cli/bugpocer/#diff-mode)). `--diff-target` requires `--diff-base`.
+- **`--diff-base <git ref>`** / **`--diff-target <git ref>`** / **`--diff-dirty working-tree|target`**: Scan only the code changed between two git refs ([diff mode](/cli/bugpocer/#diff-mode)). `--diff-target` requires `--diff-base`.
+
+- **`--strict`**: With `--diff-base`, report only findings whose vulnerable code is in the changed files ([strict diff mode](/cli/bugpocer/#strict-diff-mode)).
+
+- **`--directed`** / **`--domains <id,...>`** / **`--directions-file <path>`**: Run a [directed scan](/cli/bugpocer/#directed-mode) targeting specific risk domains and/or custom security questions.
+
+- **`--saved-context <id>`**: Use a [saved context](/cli/bugpocer/#saved-contexts-and-re-running-a-session) as the base of this scan's project context.
 
 - **`--framework foundry|hardhat`**: Pin the framework for a multiframework repo (one with both a `foundry.toml` and a `hardhat.config.*`).
 
 See the [BugPoCer documentation](/cli/bugpocer/) for full details on these options.
+
+---
+
+## Invariant Verification Options
+
+When running `olympix verify-invariants`:
+
+- **`-w | --workspace-path`**: Root project directory path (default: current directory).
+- **`--max-invariants <n>`**: Cap on invariants verified this run, highest criticality first (default: all).
+- **`--timeout-sec <sec>`**: Per-obligation prover timeout in seconds.
+- **`--no-mutation`**: Skip the mutation vacuity filter pass.
+- **`--max-mutants <n>`**: Cap on mutants per contract during the vacuity filter.
+- **`--force-regenerate`**: Force regeneration of `.opix/project-context.json`.
+
+See the [Invariant Verification documentation](/cli/invariant-verification/) for details.
 
 ---
 
@@ -211,11 +263,12 @@ olympix bugscout [-w | --workspace-path <workspace directory>]
 olympix bug-pocer [-w | --workspace-path <workspace directory>]
 
 # Direct commands (non-interactive, for scripting/CI)
-olympix analyze [-w | --workspace-path <workspace directory>] [-p | --path <analysis directory>] [-f | --output-format <output format>] [-o | --output-path <output directory>] [--no-<vulnerability id>]
-olympix generate-unit-tests [-w | --workspace-path <workspace directory>] [-ca | --confirm-all] [-env | --include-dot-env] [--env-file <env file path>] [-ext | --extension .<extension-to-include>]
-olympix generate-mutation-tests [-w | --workspace-path <workspace directory>] [-p | --path <solidity file path>] [-t | --t <timeout>] [-env | --include-dot-env] [--env-file <env file path>] [-ext | --extension .<extension-to-include>]
+olympix analyze [-w | --workspace-path <workspace directory>] [-p | --path <analysis directory>] [-f | --output-format <output format>] [-o | --output-path <output directory>] [--no-<vulnerability id>] [-ail | --ai-layer] [-aic | --ai-confidence <high|medium|low>]
+olympix generate-unit-tests [-w | --workspace-path <workspace directory>] [-p | --path <file>] [-ca | --confirm-all] [--no-scaffold] [--hardhat] [-env | --include-dot-env] [--env-file <env file path>] [-ext | --extension .<extension-to-include>]
+olympix generate-mutation-tests [-w | --workspace-path <workspace directory>] [-p | --path <file path>] [-t | --timeout <timeout>] [-qf | --quick-fixes] [--hardhat] [-env | --include-dot-env] [--env-file <env file path>] [-ext | --extension .<extension-to-include>]
 olympix generate-bugscout-tests [-w | --workspace-path <workspace directory>] [-p | --path <solidity file path>] [-cm | --coverage-mode <path|branch>] [-cl | --chain-length <length>]
-olympix start-bp-session [-w | --workspace-path <workspace directory>] [--diff-base <git ref>] [--diff-target <git ref>]
+olympix start-bp-session [-w | --workspace-path <workspace directory>] [--diff-base <git ref>] [--diff-target <git ref>] [--strict] [--directed [--domains <id,...>] [--directions-file <path>]]
+olympix verify-invariants [-w | --workspace-path <workspace directory>] [--max-invariants <n>] [--timeout-sec <sec>] [--no-mutation]
 
 # Session management
 olympix list-bp-sessions
@@ -224,6 +277,8 @@ olympix kill-bp-session [-s | --session-id <session id>]
 olympix list-bugscout-sessions
 olympix connect-bugscout-session [-s | --session-id <session id>]
 olympix kill-bugscout-session [-s | --session-id <session id>]
+olympix list-invariant-sessions
+olympix connect-invariant-session [-s | --session-id <session id>]
 
 # Agent mode (AI integrations)
 olympix bug-pocer --agent
@@ -243,7 +298,7 @@ olympix org-seats
 olympix org-list-users
 olympix org-invite-user [-e | --email <user email>]
 olympix org-remove-user [-u | --user-id <user id>]
-olympix org-set-admin [-u | --user-id <user id>] [--grant | --revoke]
+olympix org-set-admin [-u | --user-id <user id>]
 olympix configure-sso
 olympix show-sso
 olympix enable-sso
@@ -289,6 +344,21 @@ olympix disable-sso
     title="BugPoCer"
     href="/cli/bugpocer/"
     description="Learn about the AI-powered vulnerability scanner with automated PoC generation."
+  />
+  <LinkCard
+    title="BugScout"
+    href="/cli/bugscout/"
+    description="Run bounded adversarial verification to uncover multi-step exploits and generate Foundry tests."
+  />
+  <LinkCard
+    title="Invariant Verification"
+    href="/cli/invariant-verification/"
+    description="Formally verify project invariants with the symbolic prover pipeline."
+  />
+  <LinkCard
+    title="Static Analysis"
+    href="/cli/analysis/"
+    description="Run detector-based static analysis and configure output formats."
   />
   <LinkCard
     title="SSO Setup"
