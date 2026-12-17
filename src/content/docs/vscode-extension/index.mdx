@@ -5,14 +5,16 @@ description: Real-time vulnerability scanning and quick fixes integrated into VS
 
 import { Steps } from '@astrojs/starlight/components';
 
-Our extension is available in the [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=Olympixai.olympix). Install it to integrate Olympix features directly into your development environment.
+Our extension is available in the [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=Olympixai.olympix) and on the [Open VSX Registry](https://open-vsx.org/extension/Olympixai/olympix) (for Cursor, Windsurf, and VSCodium). Requires VS Code `1.80.0` or later.
 
 ## Features
 
 The Olympix VSCode extension brings powerful security analysis right into your editor, helping you write more secure Solidity code.
 
-- **Real-time Vulnerability Scanning:** Get immediate feedback on potential security issues as you type.
+- **Real-time Vulnerability Scanning:** Get immediate feedback on potential security issues as you type, right in the Olympix sidebar and VS Code's Problems tab.
+- **AI Layer Pruning:** Enable AI-powered finding pruning with an adjustable confidence slider (`security.olympix.project.useAiToPruneFindings`), separating pruned items into a dedicated **AI Filtered** section in the sidebar.
 - **Automatic Quick Fixes:** Apply suggested code changes to fix common vulnerabilities with a single click.
+- **Workspace Configuration:** Supports [`olympix-config.json`](/config-options/) (and `.olympix-ignore.json`) at your workspace root, plus per-detector toggles and project scope settings (`security.olympix.project.analyzeWholeProject`, `includePath`, `testsPath`) in VS Code Settings.
 
 ## Quick Fixes
 
@@ -65,3 +67,4 @@ This feature helps you fix vulnerabilities quickly and learn secure coding patte
 - `unchecked-send`
 - `unchecked-token-transfer`
 - `uninitialized-local-storage`
+- `uninitialized-state-variable`

@@ -1,6 +1,8 @@
 ---
 title: BugPoCer
 description: AI-powered vulnerability detection with automated PoC generation.
+sidebar:
+  order: 5
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -33,7 +35,7 @@ Built on Olympix's proprietary Intermediate Representation (IR) and symbolic exe
 :::
 
 :::note[Access]
-BugPoCer is a premium feature, granted per account. Each account has separate allowances for **full-repo scans** and **diff scans**; when you reach an allowance, contact [contact@olympix.ai](mailto:contact@olympix.ai) to request access or a higher limit.
+BugPoCer is a premium feature, enabled per account. Accounts and organizations have separate allowances for **full-repo scans** and **diff scans**; when you reach an allowance, contact [contact@olympix.ai](mailto:contact@olympix.ai) to request access or a higher limit.
 :::
 
 ---
@@ -55,11 +57,11 @@ BugPoCer runs as a multi-stage pipeline. The analysis itself happens server-side
 
 | # | Stage | What happens | Session state | Email sent |
 |---|-------|--------------|---------------|------------|
-| 1 | **Start session** | You run `olympix bug-pocer`, pick a project, name the session, select scope, and optionally attach additional documentation. Nothing is committed server-side until you press `Enter` to submit the documentation step — at that point the session is created, transitions to `ChatStarted`, and the *Scan Started* email fires. Cancelling during scope selection or the documentation step leaves no session behind. | — → `ChatStarted` | *BugPoCer Scan Started* |
-| 2 | **Context building** | Server scans your uploaded code (including any documentation found in the repo) and infers project identity, intent, core functions, design goals, patterns, invariants, and security assumptions. | `ChatStarted` | — |
+| 1 | **Start session** | You run `olympix bug-pocer`, pick a project, name the session, select scope, and optionally attach additional documentation. Nothing is committed server-side until you press `Enter` to submit the documentation step — at that point the session is created, transitions to `ScanStarted`, and the *Scan Started* email fires. Cancelling during scope selection or the documentation step leaves no session behind. | — → `ScanStarted` | *BugPoCer Scan Started* |
+| 2 | **Context building** | Server scans your uploaded code (including any documentation found in the repo) and infers project identity, intent, core functions, design goals, patterns, invariants, and security assumptions. | `ScanStarted` | — |
 | 3 | **Context validation** | You review and correct the inferences the engine isn't confident about. | `ValidationRequested` | *[Action Required] Validate Project Context* (or the *…(Partial)* variant if some context agents fell short). You have 72 hours to respond; if you don't, reminder emails fire inside the window and the session is killed when it expires. |
-| 4 | **Initial scan** | Validated context is fed into the vulnerability scan and PoC generation. | `ValidationCompleted` | — |
-| 5 | **Findings review** | Reconnect, browse findings, mark verdicts, export reports. | `InitialScanCompleted` | *BugPoCer Initial Scan Complete* |
+| 4 | **Scan** | Validated context is fed into the vulnerability scan and PoC generation. | `ValidationCompleted` | — |
+| 5 | **Findings review** | Reconnect, browse findings, mark verdicts, export reports. | `ScanCompleted` | *BugPoCer Scan Complete* |
 
 </div>
 
@@ -108,6 +110,9 @@ olympix bug-pocer
 | `-ca, --confirm-all` | Auto-confirm scope, documentation, cache, and pre-flight prompts (non-interactive; implied in CI) |
 | `--diff-base <git ref>` | Enable [diff mode](#diff-mode) — scan only the code changed relative to this commit, branch, or tag |
 | `--diff-target <git ref>` | Other end of the diff (must be the checked-out `HEAD`); defaults to the working tree. Requires `--diff-base` |
+| `--diff-dirty <working-tree\|target>` | When the working tree has uncommitted changes alongside `--diff-target`, choose whether to diff against on-disk files (`working-tree`) or the committed ref (`target`, default) |
+| `--strict` | [Strict diff mode](#strict-diff-mode) — report only findings whose vulnerable code is in the changed files. Requires `--diff-base` |
+| `--saved-context <id>` | ID of a [saved context](#saved-contexts-and-re-running-a-session) to use as the base of this scan's project context |
 | `--framework foundry\|hardhat` | Pin the framework for a **multiframework** repo — one with both a `foundry.toml` and a `hardhat.config.*`. No effect on single-framework repos. |
 | `--directed` | Start a [directed scan](#directed-mode) — investigate only the domains and custom directions you choose |
 | `--domains <id,...>` | Comma-separated [domains](#domains) to investigate. Requires `--directed` |
@@ -131,12 +136,19 @@ olympix bug-pocer --diff-base main
 
 # Diff an explicit range (the target must be the checked-out commit)
 olympix bug-pocer --diff-base v1.2.0 --diff-target HEAD
+
+# Report only findings rooted in the changed files
+olympix bug-pocer --diff-base main --strict
 ```
+
+In the interactive TUI, choose **Diff scan** when starting a new scan to enter the base ref, an optional target ref, and the strict toggle.
 
 | Flag | Description |
 |------|-------------|
 | `--diff-base <git ref>` | **Enables diff mode.** Commit, branch, or tag to diff against — BugPoCer scans only the code that changed relative to it. |
 | `--diff-target <git ref>` | The other end of the diff. Optional; defaults to your working tree. If set, it must be the currently checked-out commit (`HEAD`). |
+| `--diff-dirty <working-tree\|target>` | With uncommitted changes and `--diff-target`, choose whether to diff against on-disk files (`working-tree`) or the committed target (`target`, default). |
+| `--strict` | Report only findings whose vulnerable code is in the changed files. See [Strict diff mode](#strict-diff-mode). |
 
 How it behaves:
 
@@ -149,8 +161,19 @@ How it behaves:
 - Refs are validated locally before anything uploads, so a bad ref, a missing `--diff-base`, or a non-git workspace fails instantly.
 
 :::note[Uncommitted changes vs. an explicit `--diff-target`]
-If you pass an explicit `--diff-target` commit while your working tree has uncommitted changes, the scan reads files from disk and could misreport changed line numbers against that commit. The CLI detects this and asks whether to compare against your **working tree** (recommended) or the committed `--diff-target`.
+If you pass an explicit `--diff-target` commit while your working tree has uncommitted changes, the scan reads files from disk and could misreport changed line numbers against that commit. The CLI detects this and asks whether to compare against your **working tree** (recommended) or the committed `--diff-target` (or pass `--diff-dirty working-tree|target` non-interactively).
 :::
+
+### Strict diff mode
+
+A regular diff scan starts from the changed code but still reports a vulnerability whose root cause sits in unchanged code it calls into. Add `--strict` when you want results that map only to what you're shipping:
+
+- Only contracts in the changed files are in scope; contracts outside them are read as context but never reported on.
+- A finding is kept only when the function it's filed at or its vulnerable code (the sink) holds a changed line, or uses changed state: a storage variable or constant whose declaration changed, or, for Anchor, a changed accounts struct the handler takes. Its evidence must not point solely at unchanged code. A finding that enters through unchanged code but whose defect is in changed code is still reported.
+- Each finding that passes is then reviewed against the diff, and dropped when its root cause predates the change. This adds one review per kept finding. A finding is kept when the review fails or its own files' diff is too large to review.
+- Findings rooted in unchanged code are dropped rather than reported as out of scope.
+
+The diff review shows `Strict: only findings originating in the changed files` before you confirm, and the PDF report labels the run **Strict Diff Scan**. `--strict` requires `--diff-base`.
 
 ---
 
@@ -304,7 +327,7 @@ Skip the pre-flight check entirely with `-sp` / `--skip-preflight`.
 
 ### Server-side build check
 
-After upload, the backend runs its own build (`forge build` / `npx hardhat compile` / `cargo build` / `scarb build`; up to a ~30-minute cap). **A successful build is not required to scan.** If the build fails, the scan still runs and findings are still reported — but **proof-of-concept generation is skipped, so those findings can only reach [Needs Further Review](#bugpocer-assessment-and-your-verdict), never Verified** (a non-compiling test can't prove exploitability). You're prompted `[c]ontinue with findings only  |  [k]ill session` (non-interactive runs continue automatically). For full results with PoCs, make the build pass locally and start a new scan.
+After upload, the backend runs its own build (`forge build` / `npx hardhat compile` / `cargo build` / `scarb build`; up to a **1-hour** cap). **A successful build is not required to scan.** If the build fails, the scan still runs and findings are still reported — but **proof-of-concept generation is skipped, so those findings can only reach [Needs Further Review](#bugpocer-assessment-and-your-verdict), never Verified** (a non-compiling test can't prove exploitability). You're prompted `[c]ontinue with findings only  |  [k]ill session` (non-interactive runs continue automatically). For full results with PoCs, make the build pass locally and start a new scan.
 
 ---
 
@@ -328,7 +351,7 @@ Projects with more than **100,000 files** are too large to fingerprint and skip 
 
 Running `olympix bug-pocer` on a project with existing sessions shows the session picker:
 
-- **Start a new session** — begin a fresh scan. You're asked whether it's a **Standard scan** or a [**Directed scan**](#directed-mode).
+- **Start a new session** — begin a fresh scan. You're asked whether it's a **Standard scan**, a [**Directed scan**](#directed-mode), or a [**Diff scan**](#diff-mode).
 - **Return to an active session** — continue an in-progress scan.
 - **Reconnect to a past session** — review results from a completed scan.
 
@@ -348,14 +371,14 @@ Running `olympix bug-pocer` on a project with existing sessions shows the sessio
 | Status | Meaning |
 |--------|---------|
 | `Pending` | Queued — the scan has been submitted and is waiting for an available worker to start (may sit here longer under heavy load) |
-| `ChatStarted` | Session created, context building in progress |
+| `ScanStarted` | Session created, context building in progress |
 | `ValidationRequested` | Waiting for you to validate project context |
-| `ValidationCompleted` | Context approved, initial scan running. The picker shows it as `SCANNING` |
-| `InitialScanCompleted` | Scan finished, findings available for review |
+| `ValidationCompleted` | Context approved, scan running. The picker shows it as `SCANNING` |
+| `ScanCompleted` | Scan finished, findings available for review |
 | `Killed` | Killed by you, or when validation timed out, before the scan completed. No findings; clone it (`c`) to start again with the same settings |
 | `ContextExpired` | Ended before the scan completed. No findings; clone it (`c`) to start again with the same settings |
 
-Connecting to a session whose scan hasn't finished says the scan is still running, rather than showing an empty findings list. Reconnect once it reaches `InitialScanCompleted`. A killed or expired session says it ended without findings.
+Connecting to a session whose scan hasn't finished says the scan is still running, rather than showing an empty findings list. Reconnect once it reaches `ScanCompleted`. A killed or expired session says it ended without findings.
 
 ### Killing a session
 
@@ -416,6 +439,9 @@ In addition to the interactive picker, you can pre-seed scope with a config file
 |--------|-------------|
 | `BugPocerScopePaths` | **Positive scoping** — if defined, BugPoCer will ONLY consider files whose paths start with one of these entries. Leave empty or omit to consider all files. |
 | `BugPocerIgnorePaths` | Paths to exclude. Any file whose path starts with one of these entries is ignored. |
+| `BugPocerScopeContracts` / `BugPocerIgnoreContracts` | Include or exclude specific contracts by name. |
+| `BugPocerScopeLibraries` / `BugPocerIgnoreLibraries` | Include or exclude specific libraries by name. |
+| `BugPocerScopeFunctions` / `BugPocerIgnoreFunctions` | Include or exclude specific functions by name. |
 
 :::note[How scope and ignore interact]
 1. If `BugPocerScopePaths` is defined and non-empty, only files matching a scope path are considered.
@@ -470,7 +496,7 @@ Think *private* or *external* context: internal design docs, threat models, audi
 
 All attached documentation shares a combined budget of roughly 100,000 tokens; the UI shows how much headroom is left as you add items.
 
-Press `Enter` to submit. This is the point at which your session is created server-side (`ChatStarted`) and the *BugPoCer Scan Started* email fires. If you quit before this step, no session is created.
+Press `Enter` to submit. This is the point at which your session is created server-side (`ScanStarted`) and the *BugPoCer Scan Started* email fires. If you quit before this step, no session is created.
 
 ---
 
@@ -524,21 +550,29 @@ Both files persist across CLI restarts. If you close the CLI mid-validation, the
 Your feedback tells the engine what's intentional vs. what might be a vulnerability. Accurate context means more real findings and fewer false positives. Treat validation as part of the scan, not paperwork after it.
 :::
 
-Once you submit, the session transitions to `ValidationCompleted` and the initial scan begins. You can close the CLI — the *BugPoCer Initial Scan Complete* email will tell you when results are ready.
+Once you submit, the session transitions to `ValidationCompleted` and the scan begins. You can close the CLI — the *BugPoCer Scan Complete* email will tell you when results are ready.
 
 ---
 
 ## Reviewing Findings
 
-When the scan completes, reopen the session from the picker. You'll land on a menu:
+When the scan completes, reopen the session from the picker (or view it in the web dashboard at `https://dashboard.olympix.security` via the link printed in the session footer). You'll land on a menu:
 
 | Option | Action |
 |--------|--------|
 | `[0]` | Display Findings (interactive pager) |
-| `[1]` | Generate and Save PDF Report |
+| `[1]` | Generate and Save PDF Report (Full, Findings, or Context PDF) |
 | `[2]` | Save Findings (Markdown) |
 | `[3]` | Save PoCs (one file per finding) |
-| `[4]` | Back to Sessions |
+| `[4]` | Re-run scan with same scope & context |
+| `[5]` | Save context to a slot |
+| `[6]` | Back to Sessions |
+| `[7]` | Back to Main Menu *(when launched from the TUI)* |
+
+### Saved contexts and re-running a session
+
+- **Re-run (`[4]`):** Re-scans your current workspace code using a previous session's scope, validated context, and security answers. If code hasn't changed, the scan starts immediately with no prompts; if files changed, BugPoCer updates the context and only asks you to validate what changed.
+- **Save context to a slot (`[5]`):** Saves a session's validated project context and security answers into a reusable slot for your organization (also manageable from the dashboard's **Saved contexts** page). Reuse any saved context on a new run with `--saved-context <id>`.
 
 ### BugPoCer assessment and your verdict
 
@@ -596,9 +630,10 @@ The footer lists the common keys. Press `h` to show every key plus a badge legen
 | `←` / `→` | Previous / next page |
 | `Enter` | Expand / collapse the selected finding: location, description, verdict reason, group title and root cause, PoC summary and a PoC preview |
 | `o` | View the finding's PoC full-screen |
-| `y` | Accept the finding (prompts for an optional reason) |
-| `n` | Reject the finding (prompts for an optional reason) |
-| `Space` | Flip your verdict between accepted and rejected. On a finding you haven't reviewed, it records the opposite of BugPoCer's raw true/false call; on a Needs Further Review finding, use `y` or `n` instead |
+| `y` | Accept the finding as a true positive (prompts for an optional reason) |
+| `n` | Reject the finding as a false positive (prompts for an optional reason) |
+| `d` | Mark the finding as a **Design Decision** (`DD`, prompts for an optional reason) |
+| `Space` | Cycle your verdict |
 | `Backspace` | Clear your verdict |
 | `t` | Show only findings BugPoCer called a true positive. This is its raw call, so it can include Needs Further Review findings. After `v`, show only the findings you accepted |
 | `r` | Show only findings that need review |
@@ -617,7 +652,7 @@ Every export option (the [PDF](#pdf-export--full-audit-style-report), [Markdown]
 **Screen 1: assessment and reviewer verdict**
 
 - BugPoCer Assessment: **Verified** *(default: on)*, **Needs Further Review** *(default: on)*, **Not Exploitable** *(default: off)*
-- Reviewer Verdict: **Accepted or not yet reviewed** *(default: on)*, **Rejected by a reviewer** *(default: off)*
+- Reviewer Verdict: **Accepted**, **Not yet reviewed**, **Rejected by a reviewer** *(default: accepted + unreviewed on, rejected off)* — you can also choose to **hide reviewer verdicts** from the exported report so findings are labelled purely by BugPoCer's assessment.
 
 **Screen 2: severity**
 
@@ -644,11 +679,11 @@ Each file contains:
 
 The **PoC code itself is not inlined** in the Markdown export — use the [PoC export](#poc-test-files) to get the PoCs as standalone files, or use the PDF export for a single document that includes everything.
 
-### PDF export — full audit-style report
+### PDF export — full, findings, or context reports
 
-This export produces an audit-style PDF suitable for handing to stakeholders or clients. It's generated server-side from the same underlying scan data and includes everything the Markdown export leaves out.
+This export produces audit-style PDFs suitable for handing to stakeholders or clients. You can export the **Full report** (default), a **Findings-only PDF**, or a **Context PDF** (or any combination). It's generated server-side from the same underlying scan data and includes everything the Markdown export leaves out.
 
-The PDF contains:
+The Full PDF contains:
 
 - **Cover page** — Olympix branding, repository org (when available), and the scan's completed/partial status
 - **Table of contents** — auto-generated

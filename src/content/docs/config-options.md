@@ -11,12 +11,20 @@ The `olympix-config.json` file follows the structure below. All paths should be 
 
 ```json
 {
+    "IgnoredDetectors": [
+        "<DETECTOR-SLUG>",
+        ...
+    ],
     "IgnoredVulnerabilities" : {
         "<DETECTOR-SLUG>" : {
             "<FILENAME>" : [<LINE_NUM>, ...]
         }, ...
     },
     "IgnoredPaths" : [
+        "<PATH_PATTERN>",
+        ...
+    ],
+    "AnalysisScopePaths": [
         "<PATH_PATTERN>",
         ...
     ],
@@ -32,22 +40,35 @@ The `olympix-config.json` file follows the structure below. All paths should be 
         "<PATH_PATTERN>",
         ...
     ],
+    "BugPocerScopePaths": ["<PATH_PATTERN>", ...],
+    "BugPocerIgnorePaths": ["<PATH_PATTERN>", ...],
+    "BugPocerScopeContracts": ["<CONTRACT_NAME>", ...],
+    "BugPocerIgnoreContracts": ["<CONTRACT_NAME>", ...],
+    "BugPocerScopeLibraries": ["<LIBRARY_NAME>", ...],
+    "BugPocerIgnoreLibraries": ["<LIBRARY_NAME>", ...],
+    "BugPocerScopeFunctions": ["<FUNCTION_NAME>", ...],
+    "BugPocerIgnoreFunctions": ["<FUNCTION_NAME>", ...],
     "IgnoredMutations": ["<MUTATION-TYPE>", ...],
     "IgnoredMutationLines": {
         "<MUTATION-TYPE>" : {
             "<FILENAME>" : [<LINE_NUM>, ...]
         }, ...
-    }
+    },
+    "FoundryProfile": "<PROFILE_NAME>"
 }
 ```
 
 ### Key Explanations
-* **`IgnoredVulnerabilities`**: A dictionary to ignore specific vulnerability types.
+* **`IgnoredDetectors`**: An array of detector slugs to disable across the entire workspace (e.g., `["locked-ether", "unbounded-pragma"]`). Run `olympix show-vulnerabilities` to list all detector slugs.
+
+* **`IgnoredVulnerabilities`**: A dictionary to ignore specific vulnerability types on specific lines.
     * **`<DETECTOR-SLUG>`**: The unique identifier for the vulnerability (e.g., `reentrancy`). You can get a list of all slugs by running the `olympix show-vulnerabilities` command.
     * **`<FILENAME>`**: The path to the file containing the vulnerability.
     * **`[<LINE_NUM>, ...]`**: An array of line numbers in that file to ignore for that specific vulnerability.
 
 * **`IgnoredPaths`**: An array of filepaths or directory paths to completely exclude from the analysis. The analyzer will ignore any file path that starts with one of the provided patterns.
+
+* **`AnalysisScopePaths`**: An array of filepaths or directory paths to restrict static analysis to. When set and non-empty, only files matching these paths are analyzed.
 
 * **`TrustedPaths`**: An array of filepaths that should be considered trusted. This can help reduce the severity or number of reported issues from known safe code, such as audited third-party libraries.
 
@@ -77,7 +98,11 @@ The `olympix-config.json` file follows the structure below. All paths should be 
     - `reentrancy-events`
     - `unused-return-function-call`
 
+* **`BugPocerScopePaths`** / **`BugPocerIgnorePaths`**: Positive and negative path scoping for BugPoCer. You can also scope or exclude by symbol name with **`BugPocerScopeContracts`**, **`BugPocerIgnoreContracts`**, **`BugPocerScopeLibraries`**, **`BugPocerIgnoreLibraries`**, **`BugPocerScopeFunctions`**, and **`BugPocerIgnoreFunctions`**. See [BugPoCer scope and ignore config](/cli/bugpocer/#scope-and-ignore-config).
+
 * **`IgnoredMutations`** and **`IgnoredMutationLines`**: mutation types to skip in mutation testing, everywhere or on specific lines. See [Ignoring Mutations](/cli/mutation-testing/#ignoring-mutations) for the type names and the inline `//#olympix-ignore-mutation` comment.
+
+* **`FoundryProfile`**: Optional Foundry profile name (e.g., `"default"`, `"ci"`) to use when building Foundry projects.
 
 ## Example
 Here is an example `olympix-config.json` file demonstrating how to use the different options:
@@ -93,7 +118,7 @@ Here is an example `olympix-config.json` file demonstrating how to use the diffe
     }
   },
   "TrustedVariables": {
-    "unfuzzed-variables" : {
+    "unfuzzed-state-variables" : {
       "src/unfuzzed-state-variables/main.sol" : [5]
     }
   },
@@ -113,8 +138,8 @@ Here is an example `olympix-config.json` file demonstrating how to use the diffe
 ## Usage
 To use these features, ensure that:
 
-1.  The `olympix-config.json`
-2.  The specified detector slugs, filenames, and line numbers match the vulnerability reports.
+1. The `olympix-config.json` file is placed at the root of your repository.
+2. The specified detector slugs, filenames, and line numbers match the vulnerability reports.
 
 ## Note
 

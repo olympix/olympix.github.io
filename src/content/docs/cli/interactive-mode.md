@@ -1,6 +1,8 @@
 ---
 title: Interactive Mode (TUI)
 description: Launch any Olympix tool, monitor live sessions, and manage results from a single interactive terminal UI.
+sidebar:
+  order: 2
 ---
 
 The Olympix CLI includes an interactive terminal UI that lets you launch any tool, monitor live sessions, and manage results — all from a single entry point.
@@ -42,7 +44,16 @@ The main menu presents all available tools with keyboard navigation:
 | `↑` / `↓` | Navigate tools |
 | `Enter` | Launch selected tool |
 | `1`–`5` | Quick-select by number |
+| `s` | Open Settings (theme, findings visibility, telemetry) |
 | `q` / `Esc` | Exit |
+
+### Settings (`s`)
+
+Press `s` from the main menu to open **Settings**:
+
+- **Theme** — `dark`, `light`, or `system` (saved to `~/.opix/config.json`)
+- **Show Not Exploitable findings** — show or hide unreviewed Not Exploitable BugPoCer findings in the pager (saved to `~/.opix/config.json`)
+- **Usage telemetry** — opt in or out of anonymous CLI/dashboard usage telemetry (never includes your code; saved to your Olympix account). Organization admins also see **Organization usage telemetry** to apply an opt-out across all members. You can also disable telemetry locally with `OLYMPIX_TELEMETRY_DISABLED=1` or `DO_NOT_TRACK=1`.
 
 ### Live sessions
 
@@ -61,7 +72,7 @@ Each tool also has its own dedicated command that launches directly into its int
 | `olympix static-analysis` | Interactive static analysis — file selection, scan, results |
 | `olympix unit-testing` | Unit test session manager — list, reconnect, or start new |
 | `olympix mutation-testing` | Mutation test session manager — list, reconnect, or start new |
-| `olympix bugscout` | BugScout session manager — list, reconnect, or kill |
+| `olympix bugscout` | BugScout session manager — list, reconnect, or kill (with interactive coverage-mode & chain-length pickers) |
 | `olympix bug-pocer` | BugPocer session manager — see [BugPoCer docs](/cli/bugpocer/) |
 
 These commands accept the same workspace and path options as their `analyze` / `generate-*` counterparts:
@@ -84,17 +95,17 @@ olympix unit-testing -w /path/to/project
 
 ## Access Tiers
 
-Some tools require specific account tiers:
+Some tools require a premium plan or account enablement:
 
 | Tool | Requirement |
 |------|-------------|
 | Static Analysis | Free |
 | Mutation Testing | Premium |
 | Unit Testing | Premium |
-| BugScout | Premium + Private Alpha |
-| BugPocer | Premium + Private Alpha |
+| BugScout | Premium (enabled per account) |
+| BugPocer | Premium (enabled per account, with scan allowance) |
 
-If you don't have access to a tool, the menu shows the requirement and prevents selection. Contact [contact@olympix.ai](mailto:contact@olympix.ai) to upgrade.
+If a tool isn't enabled on your account, the menu shows the requirement and prevents selection. Contact [contact@olympix.ai](mailto:contact@olympix.ai) to enable access or upgrade.
 
 ---
 
@@ -102,6 +113,7 @@ If you don't have access to a tool, the menu shows the requirement and prevents 
 
 - **[Agent Mode](/cli/agent-mode/)** — non-interactive JSON protocol for AI agent integrations
 - **[BugPoCer](/cli/bugpocer/)** — detailed BugPoCer documentation
+- **[BugScout](/cli/bugscout/)** — BugScout bounded adversarial verification guide
 - **[Analysis](/cli/analysis/)** — static analysis and reporting
 - **[Unit Test Generation](/cli/unit-testing/)** — unit test generation guide
 - **[Mutation Test Generation](/cli/mutation-testing/)** — mutation test generation guide

@@ -1,6 +1,8 @@
 ---
 title: Mutation Testing
 description: Generate mutation tests to assess unit test quality.
+sidebar:
+  order: 9
 ---
 
 ## Overview
@@ -24,7 +26,7 @@ In blockchain and smart contract development, mutation testing is particularly c
 
 ## Installation & Requirements
 
-The mutation test generator is designed to be dependency-free and works with both **Foundry** and **Hardhat** projects.
+The mutation test generator is designed to be dependency-free and works with **Foundry**, **Hardhat**, and **Rust / Anchor** projects.
 
 ### Foundry projects
 
@@ -39,20 +41,26 @@ The mutation test generator is designed to be dependency-free and works with bot
 When you submit a Hardhat project for mutation testing, `npm install` runs server-side to install your dependencies. If this step fails (e.g., due to missing packages, private registries, or incompatible Node versions), the entire mutation test run will fail. Make sure your `package.json` and lock file are committed and that `npm install` succeeds in a clean environment before running mutation tests.
 :::
 
+### Rust / Anchor projects
+
+- Works with Anchor projects containing `Anchor.toml` / `Cargo.toml` and `.rs` program sources.
+
 ---
 
 ## CLI Usage
 
 ```none
-generate-mutation-tests [-w <workspace>] [-p <solidity-file>] [-t <timeout>]
+generate-mutation-tests [-w <workspace>] [-p <file>] [-t <timeout>] [-qf] [--hardhat]
 
 Options
 	-w, --workspace-path: Root project directory path (default: current directory)
-	-p, --path: Solidity file path to mutate (can be specified multiple times)
-	-t, --timeout: Timeout in seconds for each mutant test run (default: 300s, range: 10-500s)
-    -env, --include-dot-env: If included, sends the env file data along with smart contracts (This is to pass secrets such as private keys/RPC urls/API keys etc. which are often need for fork testing). To specify a custom env file, include the --env-file argument.
-    --env-file: Defines the path of the file containing the environment variables. Make sure to follow foundry's .env format guidelines. Doesn't do anything if '--include-dot-env' is not set.
-    -ext, --extension: This allows you to specify additional file extensions to be included in the analysis. You can use this option multiple times to add more extensions. For example: --extra-extension .json --extra-extension .txt. By default, only .sol/.t.sol and/or foundry.toml files are uploaded.
+	-p, --path: Source file path to mutate (can be specified multiple times)
+	-t, --timeout: Timeout in seconds for each mutant test run (default: 300s, range: 10-3600s)
+	-qf, --quick-fixes: Generate AI-powered quick fix tests for survived mutations
+	--hardhat: Force Hardhat framework detection
+	-env, --include-dot-env: If included, sends the env file data along with smart contracts (to pass secrets such as private keys/RPC URLs/API keys for fork testing). To specify a custom env file, include --env-file.
+	--env-file: Path to the environment variables file (Foundry .env format). Requires --include-dot-env.
+	-ext, --extension: Specify additional file extensions to include (can be used multiple times, e.g. --extension .json --extension .txt). By default, only .sol/.t.sol and/or foundry.toml files are uploaded.
 	Tip: The timeout option is crucial as some mutations can cause infinite loops in test execution. Set this to slightly higher than your normal test suite execution time.
 ```
 
@@ -322,7 +330,7 @@ Quick fixes use an AI-powered agentic loop to produce ready-to-use test files th
 - **Score with quick fixes** — an updated mutation score showing what your coverage would be if you adopt the generated tests
 
 :::tip[Enabling Quick Fixes]
-Quick fixes are generated automatically when supported by your project. The results email will include the generated test files alongside the standard mutation testing report.
+Pass **`-qf`** (or **`--quick-fixes`**) to `olympix generate-mutation-tests` to enable Quick Fixes for survived mutants. The results email and session download will include the generated test files alongside the standard mutation testing report.
 :::
 
 ---

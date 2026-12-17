@@ -1,6 +1,8 @@
 ---
 title: Agent Mode
 description: Drive the Olympix CLI programmatically with a structured JSON protocol over stdin/stdout for AI coding assistants and automation.
+sidebar:
+  order: 3
 ---
 
 Agent mode lets AI coding assistants and automation tools drive the Olympix CLI programmatically through a structured JSON protocol over stdin/stdout.
@@ -113,6 +115,8 @@ Send one JSON object per line to stdin:
 | `progress` | Status update | `{ "message": "...", "percent": 42 }` |
 | `error` | Error occurred | `{ "message": "...", "expected_actions": [...] }` |
 | `completed` | Operation finished with nothing further to do | A message string (e.g. no eligible files / all contracts mercy-ruled) |
+| `cli_advisory` | CLI version standing with the API | `{ "status": "warn" \| "blocked", ... }` — `blocked` ends the run with **exit code 3** (run `olympix update`) |
+| `cli_announcement` | Service announcement from Olympix (sent once on connect, when active) | `{ "message": "..." }` |
 
 ---
 
@@ -152,7 +156,7 @@ olympix static-analysis -w . --agent
 }
 ```
 
-The CLI exits 0 straight after emitting the findings — no action is required. Findings you have ignored in `opix.config.json` are filtered out before the event is emitted. A workspace with no Solidity files emits an `error` event and exits non-zero.
+The CLI exits 0 straight after emitting the findings — no action is required. Findings you have ignored in `olympix-config.json` are filtered out before the event is emitted. A workspace with no Solidity files emits an `error` event and exits non-zero.
 
 ---
 
@@ -160,10 +164,10 @@ The CLI exits 0 straight after emitting the findings — no action is required. 
 
 BugPocer's multi-stage pipeline maps to the following event/action sequence.
 
-`bug-pocer` starts at session selection. `start-bp-session` skips `sessions_list`/`new_session` and begins directly at step 2 (`scope_review`, or `diff_review` in diff mode); the rest of the flow is identical and it accepts the same `--diff-base`/`--diff-target` flags.
+`bug-pocer` starts at session selection. `start-bp-session` skips `sessions_list`/`new_session` and begins directly at step 2 (`scope_review`, or `diff_review` in diff mode); the rest of the flow is identical and it accepts the same `--diff-base`/`--diff-target`/`--diff-dirty`/`--strict` flags.
 
 :::note[Diff mode]
-Add `--diff-base <git ref>` (optionally `--diff-target <git ref>`) to constrain the scan to changed code — see [Diff mode](/cli/bugpocer/#diff-mode). Two differences from the flow below: the scope step arrives as an immutable **`diff_review`** event (the whole diff is the scope) with actions `["confirm_diff", "disconnect"]` instead of `scope_review`; and an **empty diff** ends the run before scope, emitting a terminal `completed` event (`"No changed source files found…"`) instead of starting a session.
+Add `--diff-base <git ref>` (optionally `--diff-target <git ref>`, `--diff-dirty working-tree|target`, and `--strict` to keep only findings whose vulnerable code is in the changed files — see [Strict diff mode](/cli/bugpocer/#strict-diff-mode)) to constrain the scan to changed code — see [Diff mode](/cli/bugpocer/#diff-mode). Two differences from the flow below: the scope step arrives as an immutable **`diff_review`** event (the whole diff is the scope) with actions `["confirm_diff", "disconnect"]` instead of `scope_review`, and its `strict` field (`true`/`false`) reports whether strict mode is on; and an **empty diff** ends the run before scope, emitting a terminal `completed` event (`"No changed source files found…"`) instead of starting a session.
 :::
 
 :::note[Directed mode]
@@ -182,7 +186,7 @@ Add `--directed` with `--domains <id,...>` and/or `--directions-file <path>` to 
       { "id": "abc-123", "title": "My Scan", "status": "ValidationRequested", "created_at": "...", "scan_mode": "full", "directed": false, "phase": "awaiting_validation" }
     ]
   },
-  "actions": ["new_session", "connect_session", "disconnect"]
+  "actions": ["new_session", "connect_session", "clone_session", "rerun_session", "save_context", "create_context", "disconnect"]
 }
 ```
 
@@ -190,10 +194,10 @@ Add `--directed` with `--domains <id,...>` and/or `--directions-file <path>` to 
 
 | `status` | `phase` |
 |----------|---------|
-| `Pending`, `ChatStarted` | `in_progress` |
+| `Pending`, `ScanStarted` | `in_progress` |
 | `ValidationRequested` | `awaiting_validation` |
 | `ValidationCompleted` | `scanning` |
-| `InitialScanCompleted` | `completed` |
+| `ScanCompleted` | `completed` |
 | `Killed`, `ContextExpired` | `terminal` |
 
 **Actions:**
@@ -201,6 +205,10 @@ Add `--directed` with `--domains <id,...>` and/or `--directions-file <path>` to 
 - `new_session` with optional `{ "title": "My scan" }` — start a new scan
   - For a directed scan, add `"directed": true` with `"domains": ["vaults", "oracles"]` and/or `"directions": ["Can a stale price enable borrowing?"]` (or `"directions_file": "targets.md"`). Supplying `domains`, `directions` or `directions_file` implies `directed: true`; `"directed": false` starts a standard scan even after a directed one.
 - `connect_session` with `{ "session_id": "abc-123" }` — reconnect to an existing session
+- `clone_session` with `{ "session_id": "abc-123" }` — clone a completed or terminal (`Killed`, `ContextExpired`) session into a fresh one
+- `rerun_session` with `{ "session_id": "abc-123" }` — re-scan the workspace's current code with that session's scope, context, and security answers (runs with no prompts if unchanged; validates only what changed otherwise)
+- `save_context` with `{ "session_id": "abc-123", "name": "My Context" }` (or `{ "session_id": "abc-123", "saved_context_id": 1 }`) — save a session's context and security answers into an organization context slot → emits `context_saved` and stays on `sessions_list`
+- `create_context` with `{ "name": "My Context", "additional_docs": { "notes": "...", "links": [...], "paths": ["docs/", "spec.pdf"] } }` — create a saved context slot from documentation (capped at 60k tokens) → emits `context_saved` and stays on `sessions_list`
 
 A relative `directions_file` (and `--directions-file`) path is opened by the CLI process, so it resolves from the directory the CLI was launched in, not from `-w`. Pass an absolute path when launching from elsewhere.
 
@@ -268,9 +276,19 @@ Findings from a directed scan carry `directed_target_ids` (the domains or direct
 **Actions:**
 
 - `reuse_context` — reuse the cached context (exact match) or seed context building from it (partial match)
+- `update_context` with `{ "additional_docs": { ... } }` — reuse an exact-match cached context and refine it with new docs (exact matches only)
 - `rebuild_context` — ignore the cache and build a fresh context
 
 `match_type` is `exact` (identical source fingerprint) or `partial` (`overlap_percent` ≥ 80). Closing stdin without answering defaults an exact match to reuse. See [Context Cache](/cli/bugpocer/#context-cache) for the rules.
+
+### 1.6 Saved Contexts (conditional)
+
+**Event:** `saved_contexts` — emitted when your organization has reusable saved context slots (unless `--saved-context <id>` was already passed).
+
+**Actions:**
+
+- `use_saved_context` with `{ "saved_context_id": 1 }` — use that saved context as the base for this scan (its documents join this scan's docs and share the docs budget)
+- `skip_saved_context` — use this codebase's own context instead
 
 ### 2. Scope Review
 
@@ -362,14 +380,17 @@ Findings from a directed scan carry `directed_target_ids` (the domains or direct
 {
   "event": "additional_docs_prompt",
   "data": { "message": "Attach additional documentation..." },
-  "actions": ["submit_docs", "skip_docs", "disconnect"]
+  "actions": ["submit_docs", "preview_docs", "skip_docs", "disconnect"]
 }
 ```
 
 **Actions:**
 
-- `submit_docs` with `{ "notes": "...", "links": [...] }` — submit docs and start the scan
+- `submit_docs` with `{ "notes": "...", "links": [...], "paths": ["docs/", "spec.pdf"] }` — submit docs (`paths` accepts local files or directories) and start the scan → emits `additional_docs_result` (per-item outcome & token budget) and `validation_submitted` (with `session_id`)
+- `preview_docs` — same payload as `submit_docs`, reports what would be collected via `additional_docs_result` and re-prompts instead of submitting
 - `skip_docs` — start the scan without additional docs
+
+If the server-side build check fails after upload, the CLI emits **`build_check_failed`** with actions `["continue", "kill_session", "disconnect"]` so you can either `continue` (findings only, no PoCs) or `kill_session`.
 
 :::caution
 This is the one prompt that spends credits. An EOF (closed stdin) or any unrecognized action here **aborts without submitting** — only an explicit `submit_docs` or `skip_docs` starts the billable scan.
@@ -377,14 +398,16 @@ This is the one prompt that spends credits. An EOF (closed stdin) or any unrecog
 
 ### 6. Results
 
-**Event:** `initial_scan_completed`
+**Event:** `scan_completed`
 
 ```json
 {
-  "event": "initial_scan_completed",
+  "event": "scan_completed",
   "data": { "session_id": "abc-123", "message": "Scan complete", "total_scan_cost": "150 credits" }
 }
 ```
+
+*(For backwards compatibility with older integrations, the CLI also emits `initial_scan_completed` with the same data right after `scan_completed`. New integrations should use `scan_completed`.)*
 
 **Event:** `findings_ready`
 
@@ -436,9 +459,9 @@ When findings arrive, the CLI **auto-downloads** the PoC files (under `pocs_<ses
 
 - `save_pocs` — re-export PoCs → `pocs_saved` `{ "session_id", "saved_count", "output_path", "filter" }`
 - `save_findings_md` — re-export markdown → `findings_saved` `{ "session_id", "files": [{ "category", "count", "path" }], "filter" }`, where `category` is `Findings` or `Ruled Out`
-- `generate_pdf` — generate the PDF report → `pdf_generated` `{ "session_id", "pdf_path", "filter" }`
+- `generate_pdf` — generate PDF report(s) → `pdf_generated` `{ "session_id", "pdf_path", "pdf_paths", "filter" }`. Pass optional `"documents": ["full" | "context" | "findings"]` to export specific PDFs (defaults to `["full"]`)
 - `fetch_findings` — re-send `findings_ready`, optionally with `{ "include_false_positives": true }`; while `scan_complete` is `false` it asks the server again
-- `set_verdict` with `{ "verdicts": [{ "finding_id": "f1", "verdict": true, "reason": "confirmed" }] }` — record verdicts in bulk (`true` = accept, `false` = reject, `null` = clear to unreviewed) → `verdict_set` with one `results` entry per finding
+- `set_verdict` with `{ "verdicts": [{ "finding_id": "f1", "verdict": true, "reason": "confirmed" }] }` — record verdicts in bulk (`true` = accept, `false` = reject, `null` = clear to unreviewed; add `"kind": "design_decision"` with `"verdict": false` to mark a design decision) → `verdict_set` with one `results` entry per finding
 
 The three export actions take an optional `filter` in `data`, mirroring the interactive [export dialog](/cli/bugpocer/#exporting-results). Omitted keys keep their defaults:
 
@@ -448,11 +471,13 @@ The three export actions take an optional `filter` in `data`, mirroring the inte
 | `include_unverified` (Needs Further Review) | `true` |
 | `include_false_positives` (Not Exploitable) | `false` |
 | `include_high` / `include_medium` / `include_low` | `true` |
-| `include_reviewer_accepted` (accepted or not yet reviewed) | `true` |
+| `include_reviewer_accepted` | `true` |
+| `include_unreviewed` | `true` |
 | `include_reviewer_rejected` | `false` |
+| `show_reviewer_verdicts` *(PDF / Markdown only)* | `true` (set `false` to omit reviewer verdicts/reasons and label by BugPoCer's assessment) |
 
 ```json
-{"action":"generate_pdf","data":{"filter":{"include_false_positives":true,"include_low":false}}}
+{"action":"generate_pdf","data":{"documents":["findings","context"],"filter":{"include_false_positives":true,"include_low":false,"show_reviewer_verdicts":false}}}
 ```
 
 Leaving every assessment, every severity, or both reviewer keys off is rejected with an `error`.
@@ -536,8 +561,9 @@ Reconnecting to a finished session (`connect_session`) fetches and downloads res
     "successful_files": 3,
     "branches_coverage": 72.5,
     "test_files": [
-      { "subject_contract": "Vault", "subject_path": "src/Vault.sol", "test_contract": "VaultTest", "test_path": "test/Vault.t.sol", "has_new_tests": true, "coverage_before": 40.0, "coverage_after": 72.5, "passed": 12, "failed": 0 }
-    ]
+      { "subject_contract": "Vault", "subject_path": "src/Vault.sol", "test_contract": "VaultTest", "test_path": "test/Vault.t.sol", "has_new_tests": true, "coverage_before": 40.0, "coverage_after": 72.5, "lines_coverage_before": 45.0, "lines_coverage_after": 78.0, "passed": 12, "failed": 0 }
+    ],
+    "dashboard_url": "https://dashboard.olympix.security/..."
   }
 }
 ```
@@ -553,9 +579,12 @@ Reconnecting to a finished session (`connect_session`) fetches and downloads res
     "killed": 42,
     "survived": 8,
     "score_percentage": 84,
+    "fixed_mutations_count": 5,
+    "score_with_quick_fixes_percentage": 94,
     "mutations": [
-      { "file": "src/Vault.sol", "line": 42, "original": "...", "mutated": "...", "killed": true, "broken_tests": [] }
-    ]
+      { "file": "src/Vault.sol", "line": 42, "original": "...", "mutated": "...", "killed": true, "fixed": false, "broken_tests": [] }
+    ],
+    "dashboard_url": "https://dashboard.olympix.security/..."
   }
 }
 ```
@@ -635,7 +664,12 @@ An older session with no stored test files emits a `progress` event saying nothi
     "test_cases": 128,
     "exploit_test_cases": 2,
     "tests_path": "bugscout_tests_abc-123",
-    "tests_file_count": 3
+    "tests_file_count": 3,
+    "true_path_coverage_percentage": 82.5,
+    "true_path_coverage_covered": 33,
+    "true_path_coverage_denominator": 40,
+    "proven_unreachable_count": 4,
+    "dashboard_url": "https://dashboard.olympix.security/..."
   },
   "actions": ["download_tests", "generate_report", "disconnect"]
 }
@@ -751,7 +785,7 @@ olympix bug-pocer --agent <<'EOF'
 EOF
 ```
 
-The CLI emits `context_cache_review` (if a prior context matches), then `scope_review` (or `diff_review` in diff mode), then a `validation_item` for each inference, then (optionally) `security_question`s and the `additional_docs_prompt`, and finally `initial_scan_completed` / `findings_ready`. Respond to each with one of its advertised `actions`.
+The CLI emits `context_cache_review` (if a prior context matches), `saved_contexts` (if your org has saved contexts), then `scope_review` (or `diff_review` in diff mode), then a `validation_item` for each inference, then (optionally) `security_question`s and the `additional_docs_prompt`, and finally `scan_completed` / `findings_ready`. Respond to each with one of its advertised `actions`.
 
 :::caution[One line per JSON object]
 The protocol is newline-delimited JSON (NDJSON). Each command must be a single line — do not pretty-print commands sent to stdin.

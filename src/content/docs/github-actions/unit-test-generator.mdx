@@ -49,8 +49,8 @@ You can access this action from the [GitHub Marketplace](https://github.com/mark
 
 1. **Configure GitHub Access:**
       - Create a GitHub [personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
-      - Add a GitHub repository secret with this token.
-      - Set an environment variable `OLYMPIX_GITHUB_ACCESS_TOKEN` in your workflow with the secret value.
+      - Add a GitHub repository secret named `OLYMPIX_GITHUB_TOKEN` with this token.
+      - Map it to the `OLYMPIX_GITHUB_ACCESS_TOKEN` environment variable in your workflow (as shown below).
 
 2. **Branch Setup:**
       - Create a branch named `opix-unit-test` where the generated tests will be committed.
@@ -77,12 +77,12 @@ jobs:
     if: github.event.pull_request.merged == true && github.head_ref == 'main' && github.base_ref == 'opix-unit-test'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18.17.1
+          node-version: 20
 
       - name: Install dependencies
         run: npm install
@@ -108,7 +108,7 @@ jobs:
     if: contains(github.event.head_commit.message, 'OPIX-GEN-UNIT-TEST')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with: 
           submodules: recursive
 
@@ -130,3 +130,7 @@ jobs:
 ```
 
 Once triggered, the workflow starts the test generation process and sends the results via email. The generation time will vary depending on the size and complexity of your contracts.
+
+## Action Inputs
+
+The action accepts an optional `args` input (default: `--confirm-all`) forwarded to `olympix generate-unit-tests`. Common flags include `-p <file>` to target specific contracts, `--no-scaffold` to generate source-derived tests without `OlympixUnitTest.sol`, and `--hardhat` for Hardhat projects. See [Unit Testing](/cli/unit-testing/) for the full option list.
